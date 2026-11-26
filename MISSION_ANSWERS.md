@@ -278,7 +278,46 @@ docker compose -p k5-day14-docker down
 
 ## Part 3: Cloud Deployment
 
-_(làm ở CP6)_
+### Exercise 3.2 — Deploy Render (nền tảng chính)
+
+Deploy chính agent Part 6 (`06-lab-complete/`) bằng Render Blueprint (`06-lab-complete/render.yaml`): một Web Service build từ `Dockerfile` + một Redis (Key Value) của Render. `AGENT_API_KEY` do Render tự sinh (`generateValue: true`), `REDIS_URL` nối tự động từ service Redis (`fromService`), `PORT` do Render cấp.
+
+- **Public URL:** https://production-ai-agent-0g7r.onrender.com
+- Chi tiết, lệnh test và ảnh: [DEPLOYMENT.md](DEPLOYMENT.md)
+
+Kết quả 4 lệnh tự kiểm ở CP6:
+
+```text
+200   # GET /health  -> {"status":"ok","uptime_seconds":2.1,"environment":"production"}
+200   # GET /ready   -> {"ready":true,"redis":"ok"}
+401   # POST /ask không có key -> {"detail":"Invalid or missing API key. Include header: X-API-Key: <key>"}
+200   # POST /ask có X-API-Key đúng (key lấy từ tab Environment của Render, không ghi ra đây)
+```
+
+### So sánh `railway.toml` với `render.yaml`
+
+| | `railway.toml` | `render.yaml` |
+|---|---|---|
+| Phạm vi | Chỉ cấu hình **một service**: cách build và cách deploy | **Blueprint** (Infrastructure as Code) mô tả **cả hệ thống**: web service + Redis, và nối chúng với nhau |
+| Build | `builder = "DOCKERFILE"`, `dockerfilePath` | `runtime: docker`, `dockerfilePath`, `dockerContext`, `rootDir: 06-lab-complete` (vì file nằm trong thư mục con của repo) |
+| Health check | `healthcheckPath = "/health"`, `healthcheckTimeout` | `healthCheckPath: /health` |
+| Restart | `restartPolicyType = "ON_FAILURE"`, số lần thử lại | Render tự quản lý, không cấu hình trong file |
+| Redis | Không khai báo được trong file — tạo bằng `railway add --database redis` hoặc dashboard | Khai báo luôn service `type: redis` trong cùng file |
+| Biến môi trường / secret | Không nằm trong file; đặt trên dashboard hoặc `railway variables` (có thể tham chiếu `${{Redis.REDIS_URL}}`) | Khai báo trong `envVars`; secret dùng `generateValue: true` (Render tự sinh) hoặc `sync: false` (điền tay trên dashboard), không ghi giá trị thật; `REDIS_URL` lấy bằng `fromService` |
+| Nguồn code | `railway up` upload thẳng thư mục local, không cần GitHub | Render kéo code từ repo GitHub, tự deploy lại khi push |
+
+**Vì sao khác nhau:** Railway thiên về CLI + dashboard — file `railway.toml` chỉ là "cách build/chạy service này", còn hạ tầng (Redis, biến) tạo bằng lệnh hoặc giao diện. Render Blueprint theo hướng IaC — cả hạ tầng nằm trong một file trong Git, tạo lại được y hệt ở account/môi trường khác chỉ bằng cách apply file. Đổi lại, `render.yaml` dài và chặt hơn (phải khai báo đúng tên service, plan, cách nối biến). Điểm chung: cả hai build từ cùng một `Dockerfile`, đều kiểm tra `/health`, và app nghe theo biến `PORT` do platform cấp (`${PORT:-8000}` trong `CMD`).
+
+### Exercise 3.3 — Pipeline Cloud Run (`03-cloud-deployment/production-cloud-run/`)
+
+`cloudbuild.yaml` mô tả pipeline CI/CD 4 bước chạy tuần tự trên Cloud Build, mỗi bước chỉ chạy khi bước trước thành công (`waitFor`):
+
+1. **test** — trong container `python:3.11-slim`, cài `requirements.txt` + `pytest` rồi chạy `pytest tests/`; test fail thì pipeline dừng, không build.
+2. **build** — `docker build` image, gắn 2 tag `ai-agent:$COMMIT_SHA` và `ai-agent:latest`, dùng `--cache-from :latest` để tận dụng layer cache.
+3. **push** — đẩy cả 2 tag lên Container Registry (`gcr.io/$PROJECT_ID/ai-agent`).
+4. **deploy** — `gcloud run deploy` image theo đúng `$COMMIT_SHA` (truy vết và rollback được) lên region `asia-southeast1`: 1–10 instance, 512Mi RAM / 1 CPU, timeout 60 s, `ENVIRONMENT=production`, `OPENAI_API_KEY` lấy từ Secret Manager.
+
+`service.yaml` là bản khai báo IaC (Knative) cho cùng service: `minScale: 1` để tránh cold start, `maxScale: 10`, mỗi instance tối đa 80 request đồng thời (`containerConcurrency`), secret `OPENAI_API_KEY` / `AGENT_API_KEY` đọc từ Secret Manager, `livenessProbe` gọi `/health` và `startupProbe` gọi `/ready` trước khi nhận traffic.
 
 ---
 
@@ -790,4 +829,14 @@ Mục ⚠️ duy nhất là phần SIGTERM gửi trực tiếp vào process — 
 
 ## AI log
 
-- Dùng Claude Code để giải thích khái niệm (logging, SIGTERM), chạy các lệnh của Part 1 và soạn nháp câu trả lời. Output trong bài là output thật từ máy; đã đọc lại và kiểm tra số dòng trong code.
+> Theo RULES.md: hỏi gì, nhận gì, bạn tự sửa và tự kiểm tra thế nào. **TODO (em tự viết lại):** cột "Em tự sửa / tự kiểm tra" dưới đây là nháp — sửa cho đúng những gì em thực sự đã đọc, sửa và kiểm tra.
+
+| Phần | Hỏi AI (Claude Code) gì | Nhận được gì | Em tự sửa / tự kiểm tra thế nào |
+|---|---|---|---|
+| Part 1 | Giải thích "print thay vì logging", SIGTERM, health check; chạy develop/production và soạn câu trả lời | Giải thích khái niệm, output curl thật, nháp bảng so sánh | Đọc lại 2 file `app.py`, đối chiếu số dòng; tự chạy lại curl |
+| Part 2 | Build 2 image, chạy compose stack, trả lời 2.1–2.4 | Số đo image (1.15 GB / 163 MB), sơ đồ service, cách đổi cổng Nginx sang 8088 khi 80/8080 bị chiếm | Kiểm tra lại bằng `docker images`; tự gọi `/health` qua Nginx |
+| Part 4 | Chạy API key / JWT / rate limit, giải thích cost guard, viết `check_budget` bằng Redis | Output 401/403/200/429 thật, giải thích sliding window, code Redis | Tự chạy vòng lặp curl thấy 429; đọc `rate_limiter.py`, `cost_guard.py` |
+| Part 5 | Chạy stack 3 instance + `test_stateless.py`, test graceful shutdown | Output thật; gợi ý dùng `docker stop` để gửi SIGTERM thật trên Windows | Xem log container khi `docker stop`; đọc `lifespan` trong code |
+| Part 6 | Viết code cho mọi `TODO` trong `06-lab-complete/` và chạy `check_production_ready.py` | Code `app/*.py`, `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example`, `railway.toml`, `render.yaml`; kết quả 11/12 (42/42 checks) trên Windows | Đọc từng file và giải thích được từng tiêu chí; chạy lại script chấm; TODO: chạy trong WSL để có `PASS 12/12` |
+| Part 3 | Hướng dẫn deploy Render, so sánh `railway.toml`/`render.yaml`, tóm tắt pipeline Cloud Run | Các bước Blueprint, bảng so sánh, mô tả pipeline 4 bước | Tự tạo Blueprint trên Render, tự chạy 4 lệnh test với key của mình |
+| Part 7 | Chạy load test, eval, sửa `KNOWLEDGE_BASE`, job CI, stack observability, thí nghiệm alert, viết `BENCHMARK_REPORT.md` | JSON/CSV thật, 2 tài liệu KB mới, `.github/workflows/eval.yml`, sửa lỗi `PYTHONUSERBASE` trong Dockerfile Part 7, số liệu alert/trace | Đối chiếu số trong báo cáo với file JSON/CSV; tự chụp Grafana/Jaeger/Prometheus |

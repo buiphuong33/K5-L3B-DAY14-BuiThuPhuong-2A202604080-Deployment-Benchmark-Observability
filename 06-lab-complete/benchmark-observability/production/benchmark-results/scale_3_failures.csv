@@ -1,0 +1,3 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+POST,/ask,HTTPError('503 Server Error: Service Unavailable for url: /ask'),73,2026-11-26T14:15:19Z,2026-11-26T14:17:10Z
+POST,/ask,HTTPError('502 Server Error: Bad Gateway for url: /ask'),2,2026-11-26T14:16:55Z,2026-11-26T14:16:55Z
