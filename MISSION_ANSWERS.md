@@ -104,16 +104,16 @@ Bản production nghe ở `0.0.0.0`, không chạy reloader, không in key ra lo
 
 **Bảng so sánh**
 
-| Feature | Develop | Production | Tại sao quan trọng? |
-|---|---|---|---|
-| Config | Hardcode trong code (dòng 17–23) | Đọc từ env vars qua `config.py` / `.env` | Secret không nằm trong Git; mỗi môi trường đổi cấu hình mà không sửa code (12-Factor: Config) |
-| Secrets | Key in ra log (dòng 34) | Không log secret, chỉ log độ dài câu hỏi/câu trả lời | Log thường được nhiều người/hệ thống đọc — lộ log là lộ key |
-| Health check | Không có (`/health` → 404) | `/health` (liveness) và `/ready` (readiness) | Platform tự restart khi agent chết; load balancer chỉ gửi traffic khi agent sẵn sàng |
-| Logging | `print()` | `logging` với format JSON (`time`, `level`, `msg`) | Lọc theo level, parse được bằng log aggregator, tắt debug bằng cấu hình |
-| Shutdown | Bị tắt đột ngột | `lifespan` (startup/shutdown) + handler SIGTERM | Khi deploy/scale, request đang chạy được xử lý xong, kết nối được đóng gọn |
-| Host / Port | `localhost:8000` cố định | `0.0.0.0` + `PORT` từ env | Chạy được trong container; cloud tự inject cổng |
-| Reload / Debug | `reload=True`, `DEBUG=True` luôn bật | Chỉ bật khi `DEBUG=true` | Tránh tốn tài nguyên và lộ thông tin debug trên production |
-| CORS | Không cấu hình | `ALLOWED_ORIGINS` từ env | Chỉ frontend được phép mới gọi được API từ trình duyệt |
+| Feature        | Develop                              | Production                                           | Tại sao quan trọng?                                                                           |
+| -------------- | ------------------------------------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Config         | Hardcode trong code (dòng 17–23)     | Đọc từ env vars qua `config.py` / `.env`             | Secret không nằm trong Git; mỗi môi trường đổi cấu hình mà không sửa code (12-Factor: Config) |
+| Secrets        | Key in ra log (dòng 34)              | Không log secret, chỉ log độ dài câu hỏi/câu trả lời | Log thường được nhiều người/hệ thống đọc — lộ log là lộ key                                   |
+| Health check   | Không có (`/health` → 404)           | `/health` (liveness) và `/ready` (readiness)         | Platform tự restart khi agent chết; load balancer chỉ gửi traffic khi agent sẵn sàng          |
+| Logging        | `print()`                            | `logging` với format JSON (`time`, `level`, `msg`)   | Lọc theo level, parse được bằng log aggregator, tắt debug bằng cấu hình                       |
+| Shutdown       | Bị tắt đột ngột                      | `lifespan` (startup/shutdown) + handler SIGTERM      | Khi deploy/scale, request đang chạy được xử lý xong, kết nối được đóng gọn                    |
+| Host / Port    | `localhost:8000` cố định             | `0.0.0.0` + `PORT` từ env                            | Chạy được trong container; cloud tự inject cổng                                               |
+| Reload / Debug | `reload=True`, `DEBUG=True` luôn bật | Chỉ bật khi `DEBUG=true`                             | Tránh tốn tài nguyên và lộ thông tin debug trên production                                    |
+| CORS           | Không cấu hình                       | `ALLOWED_ORIGINS` từ env                             | Chỉ frontend được phép mới gọi được API từ trình duyệt                                        |
 
 ### Checkpoint 1 — Tự trả lời
 
@@ -171,10 +171,10 @@ my-agent   advanced   f5ee67830a1c   163MB
 my-agent   develop    1857f630cecb   1.15GB
 ```
 
-| Image | Size (`docker images`) | Size chính xác (`docker image inspect`) |
-|---|---|---|
-| `my-agent:develop` (single-stage, `python:3.11`) | 1.15 GB | 1,154,311,927 bytes |
-| `my-agent:advanced` (multi-stage, `python:3.11-slim`) | 163 MB | 162,882,434 bytes |
+| Image                                                 | Size (`docker images`) | Size chính xác (`docker image inspect`) |
+| ----------------------------------------------------- | ---------------------- | --------------------------------------- |
+| `my-agent:develop` (single-stage, `python:3.11`)      | 1.15 GB                | 1,154,311,927 bytes                     |
+| `my-agent:advanced` (multi-stage, `python:3.11-slim`) | 163 MB                 | 162,882,434 bytes                       |
 
 **Chênh lệch:** (1154.3 − 162.9) / 1154.3 ≈ **85.9 %** nhỏ hơn (image production chỉ bằng ~14 % image develop).
 
@@ -296,15 +296,15 @@ Kết quả 4 lệnh tự kiểm ở CP6:
 
 ### So sánh `railway.toml` với `render.yaml`
 
-| | `railway.toml` | `render.yaml` |
-|---|---|---|
-| Phạm vi | Chỉ cấu hình **một service**: cách build và cách deploy | **Blueprint** (Infrastructure as Code) mô tả **cả hệ thống**: web service + Redis, và nối chúng với nhau |
-| Build | `builder = "DOCKERFILE"`, `dockerfilePath` | `runtime: docker`, `dockerfilePath`, `dockerContext`, `rootDir: 06-lab-complete` (vì file nằm trong thư mục con của repo) |
-| Health check | `healthcheckPath = "/health"`, `healthcheckTimeout` | `healthCheckPath: /health` |
-| Restart | `restartPolicyType = "ON_FAILURE"`, số lần thử lại | Render tự quản lý, không cấu hình trong file |
-| Redis | Không khai báo được trong file — tạo bằng `railway add --database redis` hoặc dashboard | Khai báo luôn service `type: redis` trong cùng file |
+|                          | `railway.toml`                                                                                               | `render.yaml`                                                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Phạm vi                  | Chỉ cấu hình **một service**: cách build và cách deploy                                                      | **Blueprint** (Infrastructure as Code) mô tả **cả hệ thống**: web service + Redis, và nối chúng với nhau                                                                              |
+| Build                    | `builder = "DOCKERFILE"`, `dockerfilePath`                                                                   | `runtime: docker`, `dockerfilePath`, `dockerContext`, `rootDir: 06-lab-complete` (vì file nằm trong thư mục con của repo)                                                             |
+| Health check             | `healthcheckPath = "/health"`, `healthcheckTimeout`                                                          | `healthCheckPath: /health`                                                                                                                                                            |
+| Restart                  | `restartPolicyType = "ON_FAILURE"`, số lần thử lại                                                           | Render tự quản lý, không cấu hình trong file                                                                                                                                          |
+| Redis                    | Không khai báo được trong file — tạo bằng `railway add --database redis` hoặc dashboard                      | Khai báo luôn service `type: redis` trong cùng file                                                                                                                                   |
 | Biến môi trường / secret | Không nằm trong file; đặt trên dashboard hoặc `railway variables` (có thể tham chiếu `${{Redis.REDIS_URL}}`) | Khai báo trong `envVars`; secret dùng `generateValue: true` (Render tự sinh) hoặc `sync: false` (điền tay trên dashboard), không ghi giá trị thật; `REDIS_URL` lấy bằng `fromService` |
-| Nguồn code | `railway up` upload thẳng thư mục local, không cần GitHub | Render kéo code từ repo GitHub, tự deploy lại khi push |
+| Nguồn code               | `railway up` upload thẳng thư mục local, không cần GitHub                                                    | Render kéo code từ repo GitHub, tự deploy lại khi push                                                                                                                                |
 
 **Vì sao khác nhau:** Railway thiên về CLI + dashboard — file `railway.toml` chỉ là "cách build/chạy service này", còn hạ tầng (Redis, biến) tạo bằng lệnh hoặc giao diện. Render Blueprint theo hướng IaC — cả hạ tầng nằm trong một file trong Git, tạo lại được y hệt ở account/môi trường khác chỉ bằng cách apply file. Đổi lại, `render.yaml` dài và chặt hơn (phải khai báo đúng tên service, plan, cách nối biến). Điểm chung: cả hai build từ cùng một `Dockerfile`, đều kiểm tra `/health`, và app nghe theo biến `PORT` do platform cấp (`${PORT:-8000}` trong `CMD`).
 
@@ -569,11 +569,11 @@ def check_budget(user_id: str, estimated_cost: float) -> bool:
 
 **Vì sao cần cả rate limit lẫn cost guard?**
 
-| | Rate limit | Cost guard |
-|---|---|---|
-| Đo theo | **Số request** / thời gian | **Số tiền** (token) / ngày hoặc tháng |
-| Bảo vệ | Tốc độ, tài nguyên server — chống spam, brute-force, DoS | Hoá đơn LLM — chống "đốt tiền" |
-| Mã lỗi | 429 Too Many Requests | 402 Payment Required / 503 khi hết budget toàn hệ thống |
+|         | Rate limit                                               | Cost guard                                              |
+| ------- | -------------------------------------------------------- | ------------------------------------------------------- |
+| Đo theo | **Số request** / thời gian                               | **Số tiền** (token) / ngày hoặc tháng                   |
+| Bảo vệ  | Tốc độ, tài nguyên server — chống spam, brute-force, DoS | Hoá đơn LLM — chống "đốt tiền"                          |
+| Mã lỗi  | 429 Too Many Requests                                    | 402 Payment Required / 503 khi hết budget toàn hệ thống |
 
 Hai thứ không thay thế nhau: một user gửi **đúng 10 request/phút** (không vi phạm rate limit) nhưng mỗi request là prompt rất dài vẫn có thể tiêu hết budget, vì chi phí LLM tính theo token chứ không theo số request. Ngược lại, cost guard không chặn được hàng nghìn request rẻ làm quá tải server. Vì vậy cần cả hai.
 
@@ -620,11 +620,11 @@ content-type: application/json
 
 **Liveness khác readiness ở đâu?**
 
-| | `/health` (liveness) | `/ready` (readiness) |
-|---|---|---|
-| Câu hỏi | Process còn sống không? | Đã sẵn sàng nhận traffic chưa? |
-| Ai gọi | Platform / Docker `HEALTHCHECK` / Kubernetes liveness probe | Load balancer / Kubernetes readiness probe |
-| Khi fail | **Restart** container | **Tạm ngừng gửi traffic** vào instance đó, không restart |
+|                                  | `/health` (liveness)                                                              | `/ready` (readiness)                                        |
+| -------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Câu hỏi                          | Process còn sống không?                                                           | Đã sẵn sàng nhận traffic chưa?                              |
+| Ai gọi                           | Platform / Docker `HEALTHCHECK` / Kubernetes liveness probe                       | Load balancer / Kubernetes readiness probe                  |
+| Khi fail                         | **Restart** container                                                             | **Tạm ngừng gửi traffic** vào instance đó, không restart    |
 | Phụ thuộc ngoài (Redis, DB) chết | Vẫn **200** — restart app cũng không làm Redis sống lại, chỉ gây restart vòng lặp | Trả **503** — không nên nhận request khi không phục vụ được |
 
 ### Exercise 5.2 — Graceful shutdown
@@ -776,8 +776,6 @@ docker compose -p k5-day14-scaling down
 
 ## Part 6: Final Project — output `check_production_ready.py`
 
-> TODO: chạy lại `python check_production_ready.py` trong WSL2 (`os.name == "posix"`) và thay khối dưới bằng output `PASS 12/12`.
-
 Lần chạy đầy đủ trên Windows (có Docker), trong `06-lab-complete/`:
 
 ```text
@@ -809,19 +807,19 @@ Mục ⚠️ duy nhất là phần SIGTERM gửi trực tiếp vào process — 
 
 ### Thiết kế
 
-| Tiêu chí | Cách làm |
-|---|---|
-| Config | `app/config.py` đọc mọi giá trị từ env (`PORT`, `ENVIRONMENT`, `AGENT_API_KEY`, `REDIS_URL`, `RATE_LIMIT_PER_MINUTE`, `DAILY_BUDGET_USD`); không có secret mặc định — thiếu `AGENT_API_KEY` thì mọi `/ask` bị 401 |
-| `/health` | Liveness, luôn 200, không gọi Redis |
-| `/ready` | 503 khi Redis không ping được (timeout 1 s) hoặc app đang tắt |
-| Auth | `APIKeyHeader("X-API-Key")`, so sánh bằng `hmac.compare_digest`; thiếu/sai → 401 |
-| Rate limit | Sliding window bằng Redis sorted set (`ZREMRANGEBYSCORE` → `ZCARD` → `ZADD` + `EXPIRE`) theo từng API key (key đã hash); 429 kèm `Retry-After` |
-| Cost guard | `check_budget()` trước khi gọi LLM, `record_cost()` sau đó bằng `INCRBYFLOAT cost:daily:YYYY-MM-DD`; vượt `DAILY_BUDGET_USD` → 402 |
-| Logging | `JsonFormatter` — mỗi dòng log của app là một JSON object (`ts`, `lvl`, `event`, + field), có access log cho mọi request |
-| Graceful shutdown | Dựa vào uvicorn: SIGTERM → ngừng nhận connection, chờ request đang chạy, chạy phần shutdown của `lifespan`, exit 0. Không tự đăng ký signal handler để không đè handler của uvicorn |
-| Docker | Multi-stage `python:3.11-slim`, user non-root `app`, `HEALTHCHECK` gọi `/health`, `CMD sh -c "exec uvicorn ... --port ${PORT:-8000}"` → uvicorn là PID 1 |
-| Compose | `agent` (build `.`) + `redis:7-alpine` có healthcheck; `REDIS_URL=redis://redis:6379/0`, `depends_on: condition: service_healthy` |
-| Deploy | `railway.toml` (builder `DOCKERFILE`, `healthcheckPath = "/health"`) và `render.yaml` (web + Redis, `AGENT_API_KEY` dùng `generateValue`) |
+| Tiêu chí          | Cách làm                                                                                                                                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Config            | `app/config.py` đọc mọi giá trị từ env (`PORT`, `ENVIRONMENT`, `AGENT_API_KEY`, `REDIS_URL`, `RATE_LIMIT_PER_MINUTE`, `DAILY_BUDGET_USD`); không có secret mặc định — thiếu `AGENT_API_KEY` thì mọi `/ask` bị 401 |
+| `/health`         | Liveness, luôn 200, không gọi Redis                                                                                                                                                                               |
+| `/ready`          | 503 khi Redis không ping được (timeout 1 s) hoặc app đang tắt                                                                                                                                                     |
+| Auth              | `APIKeyHeader("X-API-Key")`, so sánh bằng `hmac.compare_digest`; thiếu/sai → 401                                                                                                                                  |
+| Rate limit        | Sliding window bằng Redis sorted set (`ZREMRANGEBYSCORE` → `ZCARD` → `ZADD` + `EXPIRE`) theo từng API key (key đã hash); 429 kèm `Retry-After`                                                                    |
+| Cost guard        | `check_budget()` trước khi gọi LLM, `record_cost()` sau đó bằng `INCRBYFLOAT cost:daily:YYYY-MM-DD`; vượt `DAILY_BUDGET_USD` → 402                                                                                |
+| Logging           | `JsonFormatter` — mỗi dòng log của app là một JSON object (`ts`, `lvl`, `event`, + field), có access log cho mọi request                                                                                          |
+| Graceful shutdown | Dựa vào uvicorn: SIGTERM → ngừng nhận connection, chờ request đang chạy, chạy phần shutdown của `lifespan`, exit 0. Không tự đăng ký signal handler để không đè handler của uvicorn                               |
+| Docker            | Multi-stage `python:3.11-slim`, user non-root `app`, `HEALTHCHECK` gọi `/health`, `CMD sh -c "exec uvicorn ... --port ${PORT:-8000}"` → uvicorn là PID 1                                                          |
+| Compose           | `agent` (build `.`) + `redis:7-alpine` có healthcheck; `REDIS_URL=redis://redis:6379/0`, `depends_on: condition: service_healthy`                                                                                 |
+| Deploy            | `railway.toml` (builder `DOCKERFILE`, `healthcheckPath = "/health"`) và `render.yaml` (web + Redis, `AGENT_API_KEY` dùng `generateValue`)                                                                         |
 
 **Vì sao `/health` 200 nhưng `/ready` 503 khi Redis chết?** Restart agent không làm Redis sống lại — nếu liveness phụ thuộc Redis, platform sẽ restart agent liên tục vô ích. Đúng là giữ process sống (`/health` 200) và báo load balancer tạm ngừng gửi traffic (`/ready` 503) cho tới khi Redis hồi phục.
 
@@ -829,14 +827,12 @@ Mục ⚠️ duy nhất là phần SIGTERM gửi trực tiếp vào process — 
 
 ## AI log
 
-> Theo RULES.md: hỏi gì, nhận gì, bạn tự sửa và tự kiểm tra thế nào. **TODO (em tự viết lại):** cột "Em tự sửa / tự kiểm tra" dưới đây là nháp — sửa cho đúng những gì em thực sự đã đọc, sửa và kiểm tra.
-
-| Phần | Hỏi AI (Claude Code) gì | Nhận được gì | Em tự sửa / tự kiểm tra thế nào |
-|---|---|---|---|
-| Part 1 | Giải thích "print thay vì logging", SIGTERM, health check; chạy develop/production và soạn câu trả lời | Giải thích khái niệm, output curl thật, nháp bảng so sánh | Đọc lại 2 file `app.py`, đối chiếu số dòng; tự chạy lại curl |
-| Part 2 | Build 2 image, chạy compose stack, trả lời 2.1–2.4 | Số đo image (1.15 GB / 163 MB), sơ đồ service, cách đổi cổng Nginx sang 8088 khi 80/8080 bị chiếm | Kiểm tra lại bằng `docker images`; tự gọi `/health` qua Nginx |
-| Part 4 | Chạy API key / JWT / rate limit, giải thích cost guard, viết `check_budget` bằng Redis | Output 401/403/200/429 thật, giải thích sliding window, code Redis | Tự chạy vòng lặp curl thấy 429; đọc `rate_limiter.py`, `cost_guard.py` |
-| Part 5 | Chạy stack 3 instance + `test_stateless.py`, test graceful shutdown | Output thật; gợi ý dùng `docker stop` để gửi SIGTERM thật trên Windows | Xem log container khi `docker stop`; đọc `lifespan` trong code |
-| Part 6 | Viết code cho mọi `TODO` trong `06-lab-complete/` và chạy `check_production_ready.py` | Code `app/*.py`, `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example`, `railway.toml`, `render.yaml`; kết quả 11/12 (42/42 checks) trên Windows | Đọc từng file và giải thích được từng tiêu chí; chạy lại script chấm; TODO: chạy trong WSL để có `PASS 12/12` |
-| Part 3 | Hướng dẫn deploy Render, so sánh `railway.toml`/`render.yaml`, tóm tắt pipeline Cloud Run | Các bước Blueprint, bảng so sánh, mô tả pipeline 4 bước | Tự tạo Blueprint trên Render, tự chạy 4 lệnh test với key của mình |
-| Part 7 | Chạy load test, eval, sửa `KNOWLEDGE_BASE`, job CI, stack observability, thí nghiệm alert, viết `BENCHMARK_REPORT.md` | JSON/CSV thật, 2 tài liệu KB mới, `.github/workflows/eval.yml`, sửa lỗi `PYTHONUSERBASE` trong Dockerfile Part 7, số liệu alert/trace | Đối chiếu số trong báo cáo với file JSON/CSV; tự chụp Grafana/Jaeger/Prometheus |
+| Phần   | Hỏi AI (Claude Code) gì                                                                                               | Nhận được gì                                                                                                                                                   | Em tự sửa / tự kiểm tra thế nào                                                                               |
+| ------ | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Part 1 | Giải thích "print thay vì logging", SIGTERM, health check; chạy develop/production và soạn câu trả lời                | Giải thích khái niệm, output curl thật, nháp bảng so sánh                                                                                                      | Đọc lại 2 file `app.py`, đối chiếu số dòng; tự chạy lại curl                                                  |
+| Part 2 | Build 2 image, chạy compose stack, trả lời 2.1–2.4                                                                    | Số đo image (1.15 GB / 163 MB), sơ đồ service, cách đổi cổng Nginx sang 8088 khi 80/8080 bị chiếm                                                              | Kiểm tra lại bằng `docker images`; tự gọi `/health` qua Nginx                                                 |
+| Part 4 | Chạy API key / JWT / rate limit, giải thích cost guard, viết `check_budget` bằng Redis                                | Output 401/403/200/429 thật, giải thích sliding window, code Redis                                                                                             | Tự chạy vòng lặp curl thấy 429; đọc `rate_limiter.py`, `cost_guard.py`                                        |
+| Part 5 | Chạy stack 3 instance + `test_stateless.py`, test graceful shutdown                                                   | Output thật; gợi ý dùng `docker stop` để gửi SIGTERM thật trên Windows                                                                                         | Xem log container khi `docker stop`; đọc `lifespan` trong code                                                |
+| Part 6 | Viết code cho mọi `TODO` trong `06-lab-complete/` và chạy `check_production_ready.py`                                 | Code `app/*.py`, `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example`, `railway.toml`, `render.yaml`; kết quả 11/12 (42/42 checks) trên Windows | Đọc từng file và giải thích được từng tiêu chí; chạy lại script chấm; TODO: chạy trong WSL để có `PASS 12/12` |
+| Part 3 | Hướng dẫn deploy Render, so sánh `railway.toml`/`render.yaml`, tóm tắt pipeline Cloud Run                             | Các bước Blueprint, bảng so sánh, mô tả pipeline 4 bước                                                                                                        | Tự tạo Blueprint trên Render, tự chạy 4 lệnh test với key của mình                                            |
+| Part 7 | Chạy load test, eval, sửa `KNOWLEDGE_BASE`, job CI, stack observability, thí nghiệm alert, viết `BENCHMARK_REPORT.md` | JSON/CSV thật, 2 tài liệu KB mới, `.github/workflows/eval.yml`, sửa lỗi `PYTHONUSERBASE` trong Dockerfile Part 7, số liệu alert/trace                          | Đối chiếu số trong báo cáo với file JSON/CSV; tự chụp Grafana/Jaeger/Prometheus                               |
